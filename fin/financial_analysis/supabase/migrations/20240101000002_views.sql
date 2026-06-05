@@ -1,15 +1,19 @@
 -- get_membro_id: maps the current auth user to their membros.id
 -- security definer so it can always read the membros table
 create or replace function get_membro_id()
-returns uuid language sql stable security definer as $$
-  select id from membros where auth_user_id = auth.uid()
+returns uuid language sql stable security definer
+set search_path = ''
+as $$
+  select id from public.membros where auth_user_id = auth.uid()
 $$;
 
 -- is_admin: returns true if the current auth user is an admin
 create or replace function is_admin()
-returns boolean language sql stable security definer as $$
+returns boolean language sql stable security definer
+set search_path = ''
+as $$
   select coalesce(
-    (select is_admin from membros where auth_user_id = auth.uid()),
+    (select is_admin from public.membros where auth_user_id = auth.uid()),
     false
   )
 $$;
@@ -115,20 +119,27 @@ custo_plan as (
   from alocacao_com_custo
   group by projeto_id, mes_inicio
 ),
-custo_real as (
+clockify_com_custo as (
   select
     c.projeto_id,
-    extract(year  from c.data)::int as ano,
-    extract(month from c.data)::int as mes,
-    round(sum(
-      c.horas_reais * coalesce(
-        (select sm.custo_hora from salarios_membros sm
-         where sm.membro_id = c.membro_id and sm.data_inicio <= c.data
-         order by sm.data_inicio desc limit 1),
-        0)
-    ), 2) as custo_real
+    c.data,
+    c.horas_reais,
+    coalesce(sm.custo_hora, 0) as custo_hora
   from clockify c
-  group by c.projeto_id, ano, mes
+  left join lateral (
+    select custo_hora from salarios_membros sm
+    where sm.membro_id = c.membro_id and sm.data_inicio <= c.data
+    order by sm.data_inicio desc limit 1
+  ) sm on true
+),
+custo_real as (
+  select
+    projeto_id,
+    extract(year  from data)::int as ano,
+    extract(month from data)::int as mes,
+    round(sum(horas_reais * custo_hora), 2) as custo_real
+  from clockify_com_custo
+  group by projeto_id, ano, mes
 )
 select
   cp.projeto_id,
@@ -159,15 +170,14 @@ select
   end as percentual_consumido
 from contratos c
 left join lateral (
-  select sum(
-    ck.horas_reais * coalesce(
-      (select sm.custo_hora from salarios_membros sm
-       where sm.membro_id = ck.membro_id and sm.data_inicio <= ck.data
-       order by sm.data_inicio desc limit 1),
-      0)
-  ) as total_gasto
+  select sum(ck.horas_reais * coalesce(sm.custo_hora, 0)) as total_gasto
   from clockify ck
   join projetos p on p.id = ck.projeto_id
+  left join lateral (
+    select custo_hora from salarios_membros sm
+    where sm.membro_id = ck.membro_id and sm.data_inicio <= ck.data
+    order by sm.data_inicio desc limit 1
+  ) sm on true
   where p.empresa_id = c.empresa_id
     and p.area       = c.area
     and ck.data between c.data_inicio and c.data_fim
@@ -238,13 +248,13 @@ horas_real as (
 select
   hp.membro_id,
   hp.projeto_id,
-  p.codigo as projeto_codigo,
+  coalesce(p.codigo, hp.projeto_id::text) as projeto_codigo,
   hp.ano,
   hp.mes,
   hp.horas_planejadas,
   coalesce(hr.horas_reais, 0) as horas_reais
 from horas_plan hp
-join projetos p on p.id = hp.projeto_id
+left join projetos p on p.id = hp.projeto_id
 left join horas_real hr
   on  hp.membro_id  = hr.membro_id
   and hp.projeto_id = hr.projeto_id
