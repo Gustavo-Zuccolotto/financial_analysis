@@ -7,13 +7,18 @@ import type { AlocacaoTimeline as TAlocacaoTimeline } from '@/lib/types'
 const COLORS = ['#3b82f6','#10b981','#f59e0b','#ef4444','#8b5cf6','#06b6d4']
 
 export default function AlocacaoTimeline({ data }: { data: TAlocacaoTimeline[] }) {
-  const chartData = data.map((a, i) => ({
-    name:     a.membro_nome,
-    start:    new Date(a.data_inicio).getTime(),
-    duration: new Date(a.data_fim).getTime() - new Date(a.data_inicio).getTime(),
-    horas:    a.horas_semana,
-    color:    COLORS[i % COLORS.length],
-  }))
+  const chartData = data.map((a, i) => {
+    const start = new Date(a.data_inicio).getTime()
+    const end   = new Date(a.data_fim).getTime()
+    return {
+      name:   a.membro_nome,
+      // Stacked bar: first bar is transparent offset, second bar is the visible duration
+      offset:   start,
+      duration: end - start,
+      horas:    a.horas_semana,
+      color:    COLORS[i % COLORS.length],
+    }
+  })
 
   return (
     <div className="bg-white rounded-lg shadow p-5">
@@ -38,9 +43,11 @@ export default function AlocacaoTimeline({ data }: { data: TAlocacaoTimeline[] }
             }
             labelFormatter={label => label}
           />
-          <Bar dataKey="duration" minPointSize={4}>
+          {/* Invisible offset bar pushes the visible bar to the correct start position */}
+          <Bar dataKey="offset" stackId="a" fill="transparent" />
+          <Bar dataKey="duration" stackId="a" minPointSize={4}>
             {chartData.map((entry, i) => (
-              <Cell key={i} fill={entry.color} />
+              <Cell key={entry.name} fill={entry.color} />
             ))}
           </Bar>
         </BarChart>
