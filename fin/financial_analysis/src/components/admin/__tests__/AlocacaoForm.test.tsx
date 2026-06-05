@@ -1,12 +1,14 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import AlocacaoForm from '../AlocacaoForm'
 
-const mockInsert = jest.fn()
+const mockInsert  = jest.fn()
+const mockRefresh = jest.fn()
 jest.mock('@/lib/supabase/client', () => ({
   createClient: () => ({
     from: () => ({ insert: mockInsert }),
   }),
 }))
+jest.mock('next/navigation', () => ({ useRouter: () => ({ refresh: mockRefresh }) }))
 
 describe('AlocacaoForm', () => {
   const membros  = [{ id: 'm1', nome: 'Ana', sigla: 'A' }]

@@ -1,5 +1,6 @@
 'use client'
 import { useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import type { Membro, Projeto } from '@/lib/types'
 
@@ -18,6 +19,7 @@ export default function AlocacaoForm({ membros, projetos, onSaved }: Props) {
   const [loading,     setLoading]     = useState(false)
   const [msg,         setMsg]         = useState<string | null>(null)
   const supabase = createClient()
+  const router   = useRouter()
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -33,6 +35,7 @@ export default function AlocacaoForm({ membros, projetos, onSaved }: Props) {
     if (error) { setMsg('Erro ao salvar: ' + error.message); return }
     setMsg('Alocação salva com sucesso.')
     onSaved()
+    router.refresh()
   }
 
   return (
@@ -69,7 +72,7 @@ export default function AlocacaoForm({ membros, projetos, onSaved }: Props) {
       <div>
         <label htmlFor="horas" className="block text-sm font-medium text-gray-700">Horas/semana</label>
         <input id="horas" type="number" min={1} max={40} value={horasSemana}
-          onChange={e => setHorasSemana(parseInt(e.target.value))} required
+          onChange={e => setHorasSemana(parseInt(e.target.value, 10))} required
           className="mt-1 w-full border rounded px-3 py-2 text-sm" />
       </div>
       {msg && <p className="text-sm text-gray-600">{msg}</p>}
