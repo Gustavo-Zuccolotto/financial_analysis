@@ -26,8 +26,22 @@ export default async function MembroPage() {
       .order('data_inicio', { ascending: false }),
   ])
 
-  const horas    = (horasRes.data    ?? []) as HorasMembroMes[]
-  const alocacoes = (alocacaoRes.data ?? []) as (Alocacao & { projetos: { codigo: string } | null })[]
+  const horasBruto = (horasRes.data ?? []) as HorasMembroMes[]
+  const alocacoes  = (alocacaoRes.data ?? []) as (Alocacao & { projetos: { codigo: string } | null })[]
+
+  // v_horas_membro_mes is per (member, project, month) — aggregate to per month for chart/KPIs
+  const horasPorMes = new Map<string, HorasMembroMes>()
+  for (const h of horasBruto) {
+    const key = `${h.ano}-${h.mes}`
+    const existing = horasPorMes.get(key)
+    if (existing) {
+      existing.horas_planejadas += h.horas_planejadas
+      existing.horas_reais      += h.horas_reais
+    } else {
+      horasPorMes.set(key, { ...h })
+    }
+  }
+  const horas = Array.from(horasPorMes.values()).sort((a, b) => a.mes - b.mes)
 
   const totalPlanejado = horas.reduce((s, h) => s + h.horas_planejadas, 0)
   const totalReal      = horas.reduce((s, h) => s + h.horas_reais,      0)
