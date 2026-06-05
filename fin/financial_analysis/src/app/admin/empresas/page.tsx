@@ -1,15 +1,8 @@
-import { createClient } from '@/lib/supabase/server'
-import type { Empresa, ConsumoContrato } from '@/lib/types'
+import { apiGet } from '@/lib/api'
+import type { Empresa } from '@/lib/types'
 
 export default async function EmpresasPage() {
-  const supabase = await createClient()
-  const [{ data: empresas }, { data: consumos }] = await Promise.all([
-    supabase.from('empresas').select('*').order('nome'),
-    supabase.from('v_consumo_contrato').select('*'),
-  ])
-
-  const empresaList  = (empresas  ?? []) as Empresa[]
-  const consumoList  = (consumos  ?? []) as ConsumoContrato[]
+  const empresas = await apiGet<(Empresa & { contratos_count: number; consumo_percentual: number })[]>('/api/empresas')
 
   return (
     <div className="space-y-6">
@@ -25,23 +18,18 @@ export default async function EmpresasPage() {
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-100">
-            {empresaList.map(e => {
-              const contratos  = consumoList.filter(c => c.empresa_id === e.id)
-              const totalGasto = contratos.reduce((s, c) => s + c.total_gasto, 0)
-              const totalCota  = contratos.reduce((s, c) => s + c.valor_cota,  0)
-              return (
-                <tr key={e.id}>
-                  <td className="px-4 py-3 font-mono font-medium">{e.sigla}</td>
-                  <td className="px-4 py-3">{e.nome}</td>
-                  <td className="px-4 py-3 text-right">{contratos.length}</td>
-                  <td className="px-4 py-3 text-right">
-                    {totalCota > 0
-                      ? `${((totalGasto / totalCota) * 100).toFixed(1)}%`
-                      : '—'}
-                  </td>
-                </tr>
-              )
-            })}
+            {empresas.map(e => (
+              <tr key={e.id}>
+                <td className="px-4 py-3 font-mono font-medium">{e.sigla}</td>
+                <td className="px-4 py-3">{e.nome}</td>
+                <td className="px-4 py-3 text-right">{e.contratos_count}</td>
+                <td className="px-4 py-3 text-right">
+                  {e.consumo_percentual > 0
+                    ? `${e.consumo_percentual.toFixed(1)}%`
+                    : '—'}
+                </td>
+              </tr>
+            ))}
           </tbody>
         </table>
       </div>

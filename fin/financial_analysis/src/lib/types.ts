@@ -57,3 +57,18 @@ export type ResumoProjetoKpi = {
   total_custo_planejado: number; total_custo_real: number
   consumo_contrato_percentual: number | null
 }
+
+// API response types
+export type DashboardResponse = {
+  kpi: ResumoProjetoKpi | null
+  horas: HorasProjetoMes[]
+  custo: CustoProjetoMes[]
+  timeline: AlocacaoTimeline[]
+  contrato: ConsumoContrato | null
+}
+
+export type MemberDashboardResponse = {
+  membro: { id: string; nome: string }
+  horas: HorasMembroMes[]
+  alocacoes: (Alocacao & { projeto_codigo: string })[]
+}
