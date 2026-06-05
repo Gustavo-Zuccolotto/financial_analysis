@@ -1,8 +1,7 @@
 'use client'
 import { RadialBarChart, RadialBar, PolarAngleAxis, ResponsiveContainer } from 'recharts'
 import type { ConsumoContrato } from '@/lib/types'
-
-const BRL = (v: number) => `R$ ${v.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`
+import { BRL } from '@/lib/constants'
 
 export default function ContratoGauge({ data }: { data: ConsumoContrato | null }) {
   if (!data) {
