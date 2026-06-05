@@ -7,6 +7,7 @@ export default function LoginPage() {
   const [email, setEmail]       = useState('')
   const [password, setPassword] = useState('')
   const [msg, setMsg]           = useState<string | null>(null)
+  const [msgType, setMsgType]   = useState<'error' | 'success'>('error')
   const [loading, setLoading]   = useState(false)
   const router   = useRouter()
   const supabase = createClient()
@@ -15,15 +16,17 @@ export default function LoginPage() {
     e.preventDefault()
     setLoading(true); setMsg(null)
     const { error } = await supabase.auth.signInWithPassword({ email, password })
-    if (error) { setMsg('Email ou senha incorretos.'); setLoading(false); return }
+    if (error) { setMsgType('error'); setMsg('Email ou senha incorretos.'); setLoading(false); return }
+    setLoading(false)
     router.refresh()
   }
 
   async function handleForgotPassword() {
-    if (!email) { setMsg('Digite seu email para recuperar a senha.'); return }
+    if (!email) { setMsgType('error'); setMsg('Digite seu email para recuperar a senha.'); return }
     await supabase.auth.resetPasswordForEmail(email, {
       redirectTo: `${window.location.origin}/login`,
     })
+    setMsgType('success')
     setMsg('Email de recuperação enviado.')
   }
 
@@ -42,7 +45,11 @@ export default function LoginPage() {
             <input id="password" type="password" value={password} onChange={e => setPassword(e.target.value)}
               required className="mt-1 w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
           </div>
-          {msg && <p className="text-sm text-red-600">{msg}</p>}
+          {msg && (
+            <p className={`text-sm ${msgType === 'error' ? 'text-red-600' : 'text-green-600'}`}>
+              {msg}
+            </p>
+          )}
           <button type="submit" disabled={loading}
             className="w-full bg-blue-600 text-white py-2 rounded text-sm font-medium hover:bg-blue-700 disabled:opacity-50">
             {loading ? 'Entrando...' : 'Entrar'}

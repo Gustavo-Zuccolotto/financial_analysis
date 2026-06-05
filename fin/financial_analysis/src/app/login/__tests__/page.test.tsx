@@ -16,7 +16,7 @@ const mockRefresh = jest.fn()
 jest.mock('next/navigation', () => ({ useRouter: () => ({ refresh: mockRefresh }) }))
 
 describe('LoginPage', () => {
-  beforeEach(() => { mockSignIn.mockClear(); mockRefresh.mockClear() })
+  beforeEach(() => { mockSignIn.mockClear(); mockRefresh.mockClear(); mockResetPassword.mockClear() })
 
   it('renders Portuguese labels', () => {
     render(<LoginPage />)
