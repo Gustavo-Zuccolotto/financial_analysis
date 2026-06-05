@@ -1,7 +1,7 @@
 import type { ResumoProjetoKpi } from '@/lib/types'
 
 function fmt(n: number, suffix: string) {
-  return `${n.toLocaleString('pt-BR', { minimumFractionDigits: 2 })} ${suffix}`
+  return `${n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${suffix}`
 }
 
 function Card({ label, value, sub }: { label: string; value: string; sub?: string }) {
