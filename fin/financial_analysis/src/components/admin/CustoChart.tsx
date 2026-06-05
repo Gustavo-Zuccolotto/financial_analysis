@@ -3,9 +3,7 @@ import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
 } from 'recharts'
 import type { CustoProjetoMes } from '@/lib/types'
-
-const MESES = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez']
-const BRL   = (v: number) => `R$ ${v.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`
+import { MESES, BRL } from '@/lib/constants'
 
 export default function CustoChart({ data }: { data: CustoProjetoMes[] }) {
   const chartData = data.map(d => ({

@@ -3,8 +3,7 @@ import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
 } from 'recharts'
 import type { HorasProjetoMes } from '@/lib/types'
-
-const MESES = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez']
+import { MESES } from '@/lib/constants'
 
 export default function HorasChart({ data }: { data: HorasProjetoMes[] }) {
   const chartData = data.map(d => ({
