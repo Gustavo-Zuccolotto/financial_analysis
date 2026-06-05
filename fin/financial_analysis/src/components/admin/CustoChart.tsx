@@ -20,7 +20,7 @@ export default function CustoChart({ data }: { data: CustoProjetoMes[] }) {
           <CartesianGrid strokeDasharray="3 3" />
           <XAxis dataKey="name" tick={{ fontSize: 11 }} />
           <YAxis tickFormatter={v => `R$${(v/1000).toFixed(0)}k`} tick={{ fontSize: 11 }} />
-          <Tooltip formatter={(v: number) => BRL(v)} />
+          <Tooltip formatter={(v) => typeof v === 'number' ? BRL(v) : v} />
           <Legend />
           <Line type="monotone" dataKey="Planejado" stroke="#3b82f6" dot={false} />
           <Line type="monotone" dataKey="Real"      stroke="#10b981" dot={false} />

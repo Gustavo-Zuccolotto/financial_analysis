@@ -20,7 +20,7 @@ export default function HorasChart({ data }: { data: HorasProjetoMes[] }) {
           <CartesianGrid strokeDasharray="3 3" />
           <XAxis dataKey="name" tick={{ fontSize: 11 }} />
           <YAxis unit="h" tick={{ fontSize: 11 }} />
-          <Tooltip formatter={(v: number) => `${v.toFixed(1)} h`} />
+          <Tooltip formatter={(v) => typeof v === 'number' ? `${v.toFixed(1)} h` : v} />
           <Legend />
           <Bar dataKey="Planejado" fill="#3b82f6" />
           <Bar dataKey="Real"      fill="#10b981" />

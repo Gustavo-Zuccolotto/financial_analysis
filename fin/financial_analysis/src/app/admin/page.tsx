@@ -4,6 +4,7 @@ import HorasChart from '@/components/admin/HorasChart'
 import CustoChart from '@/components/admin/CustoChart'
 import ContratoGauge from '@/components/admin/ContratoGauge'
 import AlocacaoTimeline from '@/components/admin/AlocacaoTimeline'
+import ProjetoSelector from '@/components/admin/ProjetoSelector'
 import type {
   Projeto, HorasProjetoMes, CustoProjetoMes,
   ConsumoContrato, AlocacaoTimeline as TAlocacaoTimeline,
@@ -19,11 +20,11 @@ export default async function AdminPage({ searchParams }: Props) {
   const supabase = await createClient()
   const ano = anoStr ? parseInt(anoStr) : new Date().getFullYear()
 
-  // Load project list for selector
+  // Fetch projects including empresa_id + area for contract resolution
   const { data: projetos } = await supabase
     .from('projetos')
-    .select('id, codigo')
-    .order('codigo') as { data: Pick<Projeto, 'id' | 'codigo'>[] | null }
+    .select('id, codigo, empresa_id, area')
+    .order('codigo') as { data: Pick<Projeto, 'id' | 'codigo' | 'empresa_id' | 'area'>[] | null }
 
   const selectedId = projetoId ?? projetos?.[0]?.id
 
@@ -31,17 +32,22 @@ export default async function AdminPage({ searchParams }: Props) {
     return <p className="text-gray-500">Nenhum projeto cadastrado.</p>
   }
 
+  const selected = projetos.find(p => p.id === selectedId) ?? projetos[0]
+
   // Load all data in parallel
   const [kpiRes, horasRes, custoRes, timelineRes, contratoRes] = await Promise.all([
-    supabase.rpc('get_resumo_projeto', { p_projeto_id: selectedId }),
+    supabase.rpc('get_resumo_projeto', { p_projeto_id: selected.id }),
     supabase.from('v_horas_projeto_mes')
-      .select('*').eq('projeto_id', selectedId).eq('ano', ano).order('mes'),
+      .select('*').eq('projeto_id', selected.id).eq('ano', ano).order('mes'),
     supabase.from('v_custo_projeto_mes')
-      .select('*').eq('projeto_id', selectedId).eq('ano', ano).order('mes'),
+      .select('*').eq('projeto_id', selected.id).eq('ano', ano).order('mes'),
     supabase.from('v_alocacao_timeline')
-      .select('*').eq('projeto_id', selectedId),
+      .select('*').eq('projeto_id', selected.id),
+    // Contract resolved by empresa_id + area (how contracts are keyed in the DB)
     supabase.from('v_consumo_contrato')
       .select('*')
+      .eq('empresa_id', selected.empresa_id)
+      .eq('area', selected.area)
       .filter('data_inicio', 'lte', `${ano}-12-31`)
       .filter('data_fim',    'gte', `${ano}-01-01`)
       .limit(1),
@@ -60,33 +66,12 @@ export default async function AdminPage({ searchParams }: Props) {
 
   return (
     <div className="space-y-6">
-      {/* Selectors */}
-      <div className="flex gap-4 items-end">
-        <div>
-          <label className="block text-xs text-gray-500 mb-1">Projeto</label>
-          <form method="GET">
-            <select name="projeto" defaultValue={selectedId}
-              onChange={e => e.target.form?.submit()}
-              className="border rounded px-3 py-1.5 text-sm">
-              {projetos.map(p => (
-                <option key={p.id} value={p.id}>{p.codigo}</option>
-              ))}
-            </select>
-            <input type="hidden" name="ano" value={ano} />
-          </form>
-        </div>
-        <div>
-          <label className="block text-xs text-gray-500 mb-1">Ano</label>
-          <form method="GET">
-            <select name="ano" defaultValue={ano}
-              onChange={e => e.target.form?.submit()}
-              className="border rounded px-3 py-1.5 text-sm">
-              {anos.map(a => <option key={a} value={a}>{a}</option>)}
-            </select>
-            <input type="hidden" name="projeto" value={selectedId} />
-          </form>
-        </div>
-      </div>
+      <ProjetoSelector
+        projetos={projetos}
+        anos={anos}
+        selectedId={selected.id}
+        ano={ano}
+      />
 
       {kpi && <KpiCards data={kpi} />}
 
