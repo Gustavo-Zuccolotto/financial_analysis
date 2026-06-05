@@ -1,5 +1,6 @@
 'use client'
 import { useState } from 'react'
+import { createClient } from '@/lib/supabase/client'
 
 export default function ClockifySyncButton() {
   const [status,  setStatus]  = useState<string | null>(null)
@@ -7,7 +8,19 @@ export default function ClockifySyncButton() {
 
   async function handleSync() {
     setLoading(true); setStatus(null)
-    const res  = await fetch('/api/clockify-sync', { method: 'POST' })
+
+    const supabase = createClient()
+    const { data: { session } } = await supabase.auth.getSession()
+    const token = session?.access_token ?? ''
+
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001'
+    const res = await fetch(`${apiUrl}/api/clockify-sync`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+    })
     const json = await res.json()
     setLoading(false)
     if (json.error) { setStatus('Erro: ' + json.error); return }

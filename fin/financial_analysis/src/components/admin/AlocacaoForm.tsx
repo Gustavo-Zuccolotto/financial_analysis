@@ -24,15 +24,30 @@ export default function AlocacaoForm({ membros, projetos, onSaved }: Props) {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     setLoading(true); setMsg(null)
-    const { error } = await supabase.from('alocacao').insert({
-      membro_id:    membroId,
-      projeto_id:   projetoId,
-      data_inicio:  dataInicio,
-      data_fim:     dataFim || null,
-      horas_semana: horasSemana,
+    const { data: { session } } = await supabase.auth.getSession()
+    const token = session?.access_token ?? ''
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001'
+    const res = await fetch(`${apiUrl}/api/alocacao`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({
+        membro_id:    membroId,
+        projeto_id:   projetoId,
+        data_inicio:  dataInicio,
+        data_fim:     dataFim || null,
+        horas_semana: horasSemana,
+      }),
     })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ error: 'Erro desconhecido' }))
+      setMsg('Erro ao salvar: ' + (err.error ?? 'Erro desconhecido'))
+      setLoading(false)
+      return
+    }
     setLoading(false)
-    if (error) { setMsg('Erro ao salvar: ' + error.message); return }
     setMsg('Alocação salva com sucesso.')
     onSaved()
     router.refresh()
